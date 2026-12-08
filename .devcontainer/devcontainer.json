@@ -35,6 +35,5 @@
         }
     },
 
-    // 名前付きボリュームのマウント先はrootの所有で作られるので、vscodeユーザで書き込めるように変更
-    "postCreateCommand": "sudo chown vscode:vscode /usr/local/bundle ${containerWorkspaceFolder}/frontend/node_modules"
+    "postCreateCommand": "${containerWorkspaceFolder}/.devcontainer/post-create.sh"
 }
