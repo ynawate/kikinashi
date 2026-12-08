@@ -1,0 +1,23 @@
+{
+  "folders": [
+    {
+      "name": "kikinashi",
+      "path": "."
+    },
+    {
+      "path": "backend"
+    },
+    {
+      "path": "frontend"
+    }
+  ],
+  "settings": {
+    "files.exclude": {
+      "backend": true,
+      "frontend": true
+    },
+
+    // 他のフォーマッタと競合するため、Herbの保存時の自動整形を無効化
+    "languageServerHerb.linter.fixOnSave": false,
+  }
+}
