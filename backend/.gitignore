@@ -31,3 +31,5 @@
 # Ignore key files for decrypting credentials and more.
 /config/*.key
 
+# SimpleCovが生成するレポートを無視
+/coverage/
