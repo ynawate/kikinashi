@@ -40,5 +40,11 @@ module Kikinashi
     # Middleware like session, flash, cookies can be added back manually.
     # Skip views, helpers and assets when generating a new resource.
     config.api_only = true
+
+    # 使用しないimage_processingのgemを削除した後に発生した次の警告への対処
+    # > Generating image variants require the image_processing gem.
+    # > Please add `gem "image_processing", "~> 1.2"` to your Gemfile
+    # > or set `config.active_storage.variant_processor = :disabled`.
+    config.active_storage.variant_processor = :disabled
   end
 end
