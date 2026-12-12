@@ -11,13 +11,13 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '/api': {
-        target: 'http://localhost:3000'
-      }
-    }
+        target: 'http://localhost:3000',
+      },
+    },
   },
   test: {
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
-    unstubGlobals: true
-  }
+    unstubGlobals: true,
+  },
 })

@@ -6,6 +6,16 @@ type HealthResponse = {
   status: string
 }
 
+function isHealthResponse(value: unknown): value is HealthResponse {
+  return (
+    typeof value === 'object' &&
+    // `typeof null === 'object'`なのでnullチェックも必要
+    value !== null &&
+    'status' in value &&
+    typeof value.status === 'string'
+  )
+}
+
 function App() {
   const [dbState, setDbState] = useState<DbState>('checking')
 
@@ -15,18 +25,15 @@ function App() {
     async function fetchHealth() {
       let isOk = false
 
-      try {
-        const response = await fetch('/api/v1/health/db')
+      const response = await fetch('/api/v1/health/db')
 
-        if (response.ok) {
-          const body: HealthResponse = await response.json()
+      if (response.ok) {
+        // Body.json()はPromise<any>を返すため、一旦unknownで受ける
+        const body: unknown = await response.json()
 
-          if (body.status === 'ok') {
-            isOk = true
-          }
+        if (isHealthResponse(body) && body.status === 'ok') {
+          isOk = true
         }
-      } catch {
-        // `isOk = false`のまま
       }
 
       if (!ignore) {
@@ -34,7 +41,12 @@ function App() {
       }
     }
 
-    fetchHealth()
+    // ESLintの`no-floating-promises`ルールに従い、例外をケア
+    fetchHealth().catch(() => {
+      if (!ignore) {
+        setDbState('error')
+      }
+    })
 
     return () => {
       ignore = true

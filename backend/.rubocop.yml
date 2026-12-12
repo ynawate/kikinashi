@@ -6,3 +6,11 @@ inherit_gem: { rubocop-rails-omakase: rubocop.yml }
 # # Use `[a, [b, c]]` not `[ a, [ b, c ] ]`
 # Layout/SpaceInsideArrayLiteralBrackets:
 #   Enabled: false
+
+# omakaseの二重引用符の規約を`spec/`にも適用
+Style/StringLiterals:
+  inherit_mode:
+    merge:
+      - Include
+  Include:
+    - "spec/**/*"
