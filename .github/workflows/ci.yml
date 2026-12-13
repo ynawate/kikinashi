@@ -95,3 +95,100 @@ jobs:
 
       - name: Run tests
         run: bin/rspec
+
+  frontend-lint:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Clean install dependencies
+        run: npm ci
+
+      - name: Lint code for consistent style
+        run: npm run lint
+
+      - name: Check code formatting
+        run: npm run format:check
+
+      - name: Check TypeScript types
+        run: npm run typecheck
+
+  frontend-security:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: npm audit
+        run: npm audit --audit-level=high
+
+  frontend-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Clean install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+      - name: Check build
+        run: npm run build
+
+  ci-results:
+    needs: [backend-lint, backend-security, backend-test, frontend-lint, frontend-security, frontend-test]
+    if: always()
+    runs-on: ubuntu-latest
+
+    # `needs`のいずれかのジョブが失敗するとこのジョブはスキップ（成功）扱いとなるため、失敗にする実装が必要
+    steps:
+      # `re-actors/alls-green`等のアクションを使う選択肢もあるが、非公式アクションよりも自前実装の方が安全と判断
+      - name: Check CI results
+        # スクリプトインジェクション対策の中間環境変数
+        env:
+          CONTAINS_FAILURE: ${{ contains(needs.*.result, 'failure') }}
+          CONTAINS_CANCELLED: ${{ contains(needs.*.result, 'cancelled') }}
+
+        run: |
+          if [[ "$CONTAINS_FAILURE" == "true" || "$CONTAINS_CANCELLED" == "true" ]]; then
+            echo "Some jobs failed or cancelled."
+            exit 1
+          else
+            echo "All jobs succeeded."
+          fi
