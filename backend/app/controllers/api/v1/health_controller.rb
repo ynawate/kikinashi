@@ -4,6 +4,6 @@ class Api::V1::HealthController < ApplicationController
       connection.select_value("SELECT 1")
     end
 
-    render json: { status: 'ok' }
+    render json: { status: "ok" }
   end
 end
