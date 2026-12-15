@@ -34,3 +34,8 @@ group :development, :test do
 
   gem "rspec-rails", "~> 8.1.0"
 end
+
+group :test do
+  # 行カバレッジの測定
+  gem "simplecov", "~> 1.3.0", require: false
+end

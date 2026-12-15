@@ -1,0 +1,194 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  backend-lint:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1.349.0
+        with:
+          working-directory: backend
+          bundler-cache: true
+
+      - name: Lint code for consistent style
+        run: bin/rubocop -f github
+
+  backend-security:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1.349.0
+        with:
+          working-directory: backend
+          bundler-cache: true
+
+      - name: Gem audit
+        run: bin/bundler-audit
+
+      - name: Brakeman code analysis
+        run: bin/brakeman --quiet --no-pager --exit-on-warn --exit-on-error
+
+  backend-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+
+        ports:
+          - 5432:5432
+
+        options: --health-cmd="pg_isready" --health-interval=10s --health-timeout=5s --health-retries=3
+
+    env:
+      RAILS_ENV: test
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1.349.0
+        with:
+          working-directory: backend
+          bundler-cache: true
+
+      - name: Prepare database
+        run: bin/rails db:test:prepare
+
+      - name: Run tests
+        run: bin/rspec
+
+  frontend-lint:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 26
+
+      - name: Clean install dependencies
+        run: npm ci
+
+      - name: Lint code for consistent style
+        run: npm run lint
+
+      - name: Check code formatting
+        run: npm run format:check
+
+      - name: Check TypeScript types
+        run: npm run typecheck
+
+  frontend-security:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 26
+
+      - name: npm audit
+        run: npm audit --audit-level=high
+
+  frontend-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 26
+
+      - name: Clean install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+      - name: Check build
+        run: npm run build
+
+  ci-results:
+    needs: [backend-lint, backend-security, backend-test, frontend-lint, frontend-security, frontend-test]
+    if: always()
+    runs-on: ubuntu-latest
+
+    # `needs`のいずれかのジョブが失敗するとこのジョブはスキップ（成功）扱いとなるため、失敗にする実装が必要
+    steps:
+      # `re-actors/alls-green`等のアクションを使う選択肢もあるが、非公式アクションよりも自前実装の方が安全と判断
+      - name: Check CI results
+        # スクリプトインジェクション対策の中間環境変数
+        env:
+          CONTAINS_FAILURE: ${{ contains(needs.*.result, 'failure') }}
+          CONTAINS_CANCELLED: ${{ contains(needs.*.result, 'cancelled') }}
+
+        run: |
+          if [[ "$CONTAINS_FAILURE" == "true" || "$CONTAINS_CANCELLED" == "true" ]]; then
+            echo "Some jobs failed or cancelled."
+            exit 1
+          else
+            echo "All jobs succeeded."
+          fi

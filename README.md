@@ -1,5 +1,7 @@
 # Kikinashi
 
+![CI](https://github.com/ynawate/kikinashi/actions/workflows/ci.yml/badge.svg?branch=main)
+
 ドラムのリズムパターンMIDIを登録し、グリッドで入力したパターンとの類似度順に検索できるWebアプリです。
 
 ## リポジトリ構成
@@ -56,11 +58,14 @@ VS Codeが開いたら、コマンドパレットで「Dev Containers: Reopen in
 
 | 作業フォルダ | コマンド | 確かめること |
 | --- | --- | --- |
-| `backend` | `bin/rspec` | RSpecのテストが通ること |
+| `backend` | `bin/rspec` | RSpecのテストが通り、行カバレッジが80%以上であること |
 | `backend` | `bin/ci` | RuboCop、bundler-audit、Brakeman、RSpecがすべて成功すること |
 | `frontend` | `npm test` | Vitestのテストが通ること |
 | `frontend` | `npm run lint` | ESLintの指摘が無いこと |
 | `frontend` | `npm run build` | 型チェックと本番用のビルドが成功すること |
+| `frontend` | `npm run format:check` | Prettierの整形に従っていること |
+| `frontend` | `npm run typecheck` | 型チェックが通ること |
+| `frontend` | `npm audit --audit-level=high` | 依存にhigh以上の脆弱性が無いこと |
 
 ### サービスとポート
 
@@ -86,3 +91,38 @@ docker volume rm kikinashi_postgres-data
 ```
 
 `bundle`と`node_modules`も含めてすべて消す場合は、`docker compose -f .devcontainer/compose.yaml down -v`を実行します。次に開いたときに空の状態から作り直されます。
+
+## CI
+
+PRと`main`へのpushで、次の検査が動きます。手元では「テストと検査」の表のコマンドで確かめます。
+
+| 検査 | 定義 | すること |
+| --- | --- | --- |
+| ワークフロー`CI` | `.github/workflows/ci.yml` | バックエンドとフロントエンドの静的検査、セキュリティの検査、テスト、フロントエンドのビルド。`ci-results`が結果をまとめる |
+| ワークフロー`verify-lockfile` | `.github/workflows/verify-lockfile.yml` | ジョブ`verify`が、ワークフローの`uses:`と`actions.lock`の整合を確かめる |
+| CodeQL（既定のセットアップ） | リポジトリの設定 | RubyとJavaScript/TypeScriptのコードを解析する |
+
+### マージの条件
+
+`main`へのマージには、次のすべてが必要です（ルールセットで設定）。
+
+- `ci-results`と`verify`が成功していること
+- PRのブランチが`main`の最新を含むこと
+- CodeQLの結果に、重大度がhigh以上のセキュリティの指摘と、errorの指摘が無いこと
+
+### ワークフローを編集したとき
+
+ホストにはGitHub CLI（`gh`）が必要です。初回は拡張を入れます。
+
+```sh
+gh extension install github/gh-actions-lock
+```
+
+ホストのリポジトリ直下で、actionlintでの検査とロックファイルの更新を実行します。
+
+```sh
+docker run --rm -v $(pwd):/repo --workdir /repo --pull=always rhysd/actionlint:latest -color
+gh actions-lock
+```
+
+`.github/workflows/actions.lock`も一緒にコミットします。

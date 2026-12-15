@@ -19,5 +19,46 @@
 
     // 他のフォーマッタと競合するため、Herbの保存時の自動整形を無効化
     "languageServerHerb.linter.fixOnSave": false,
+
+    // TypeScript・JavaScript・JSON・CSS・HTMLはPrettierで整形
+    "[typescript]": {
+      "editor.defaultFormatter": "esbenp.prettier-vscode",
+      "editor.formatOnSave": true,
+    },
+    "[typescriptreact]": {
+      "editor.defaultFormatter": "esbenp.prettier-vscode",
+      "editor.formatOnSave": true,
+    },
+    "[javascript]": {
+      "editor.defaultFormatter": "esbenp.prettier-vscode",
+      "editor.formatOnSave": true,
+    },
+    "[json]": {
+      "editor.defaultFormatter": "esbenp.prettier-vscode",
+      "editor.formatOnSave": true,
+    },
+    "[jsonc]": {
+      "editor.defaultFormatter": "esbenp.prettier-vscode",
+      "editor.formatOnSave": true,
+    },
+    "[css]": {
+      "editor.defaultFormatter": "esbenp.prettier-vscode",
+      "editor.formatOnSave": true,
+    },
+    "[html]": {
+      "editor.defaultFormatter": "esbenp.prettier-vscode",
+      "editor.formatOnSave": true,
+    },
+
+    // Rubyは Ruby LSPで整形
+    "[ruby]": {
+      "editor.defaultFormatter": "Shopify.ruby-lsp",
+      "editor.formatOnSave": true,
+    },
+
+    // Prettierが`frontend/`以外を整形しないようにする
+    // 既定ではルートの`.editorconfig`も設定ファイルと見なされる
+    "prettier.requireConfig": true,
+    "prettier.useEditorConfig": false,
   }
 }

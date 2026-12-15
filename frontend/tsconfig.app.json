@@ -17,6 +17,8 @@
     "jsx": "react-jsx",
 
     /* Linting */
+    // `strict`は既定で`true`だが明示
+    "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "erasableSyntaxOnly": true,
